@@ -7,7 +7,7 @@
 #include <Shlobj.h>
 
 extern "C" __declspec(dllexport) const char* NAME = "BioshockGraphicalUpgrade";
-extern "C" __declspec(dllexport) const char* DESCRIPTION = "v17.0.0";
+extern "C" __declspec(dllexport) const char* DESCRIPTION = "v18.0.0";
 extern "C" __declspec(dllexport) const char* WEBSITE = "https://github.com/garamond13/ReShade-shaders/tree/main/Addons/BioshockGraphicalUpgrade";
 
 // Shader hooks.
@@ -90,6 +90,12 @@ static std::vector<ID3D10RenderTargetView*> g_rtv_bloom_mips_y;
 static std::vector<ID3D10ShaderResourceView*> g_srv_bloom_mips_y;
 static std::vector<ID3D10RenderTargetView*> g_rtv_bloom_mips_x;
 static std::vector<ID3D10ShaderResourceView*> g_srv_bloom_mips_x;
+
+// We use optimized form of the standard Gaussian function, so we need to convert standard sigma.
+static float from_standard_sigma(float sigma)
+{
+	return 1.0f / (2.0f * std::log(2.0f)) / (sigma * sigma);
+}
 
 static void draw_gtao(ID3D10Device* device, ID3D10RenderTargetView*const* rtv)
 {
@@ -716,7 +722,8 @@ static bool on_draw(reshade::api::command_list* cmd_list, uint32_t vertex_count,
 		g_cb_data.src_size = float2(g_swapchain_width, g_swapchain_height);
 		g_cb_data.inv_src_size = float2(1.0f / g_cb_data.src_size.x, 1.0f / g_cb_data.src_size.y);
 		g_cb_data.axis = float2(1.0f, 0.0f);
-		g_cb_data.sigma = g_bloom_sigmas[0];
+		g_cb_data.sigma = from_standard_sigma(g_bloom_sigmas[0]);
+		g_cb_data.radius = std::ceil(3.0f * g_bloom_sigmas[0]);
 		update_constant_buffer(g_cb.get(), &g_cb_data, sizeof(g_cb_data));
 
 		// Bindings.
@@ -766,7 +773,8 @@ static bool on_draw(reshade::api::command_list* cmd_list, uint32_t vertex_count,
 			g_cb_data.src_size = float2(viewports_y[i - 1].Width, viewports_y[i - 1].Height);
 			g_cb_data.axis = float2(1.0f, 0.0f);
 			g_cb_data.inv_src_size = float2(1.0f / g_cb_data.src_size.x, 1.0f / g_cb_data.src_size.y);
-			g_cb_data.sigma = g_bloom_sigmas[i];
+			g_cb_data.sigma = from_standard_sigma(g_bloom_sigmas[i]);
+			g_cb_data.radius = std::ceil(3.0f * g_bloom_sigmas[i]);
 			update_constant_buffer(g_cb.get(), &g_cb_data, sizeof(g_cb_data));
 
 			// Bindings.

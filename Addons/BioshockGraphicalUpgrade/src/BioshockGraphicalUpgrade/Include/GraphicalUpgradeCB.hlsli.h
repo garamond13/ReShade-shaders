@@ -18,12 +18,13 @@
 #endif
 
 GRAPHICAL_UPGRADE_CB_BEGIN
+float4x3 screenDataToCamera_copy;
 float2 src_size;
 float2 inv_src_size;
 float2 axis;
 float sigma;
+float radius;
 float noise_index;
-float4x3 screenDataToCamera_copy;
 float2 wToZScaleAndBias_copy;
 GRAPHICAL_UPGRADE_CB_END
 

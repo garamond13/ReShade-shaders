@@ -7,9 +7,11 @@ Texture2D tex : register(t0);
 #define THRESHOLD 0
 #endif
 
+// Optimized from standard e^(-x * x / (2 * s * s)) to 2^(-s * x * x).
+// Sigma conversion from standard: 1 / (2 * ln(2)) / (s * s).
 float get_gaussian_weight(float x)
 {
-    return exp(-x * x / (2.0 * sigma * sigma));
+    return exp2(-sigma * x * x);
 }
 
 // t - soft threshold, should be in range (0, +inf)
@@ -36,9 +38,6 @@ float4 downsample_ps(float4 pos : SV_Position, float2 texcoord : TEXCOORD) : SV_
 
     float3 csum = 0.0;
     float wsum = 0.0;
-
-    // Calculate kernel radius.
-    const float radius = ceil(sigma * 3.0);
 
     // Optimized, we are processing 2 samples per linear texture fetch.
     for (float i = 1.0 - radius; i <= radius; i += 2.0) {
