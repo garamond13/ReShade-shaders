@@ -127,3 +127,6 @@ Graphical upgrade for The Elder Scrolls V: Skyrim Special Edition. See Addons/Th
 
 **TheEvilWithin2GraphicalUpgrade**  
 Graphical upgrade for The Evil Within 2. See Addons/TheEvilWithin2GraphicalUpgrade for details.
+
+**TheWitcher3GraphicalUpgrade**  
+Graphical upgrade for The Witcher 3: Wild Hunt (classic). See Addons/TheWitcher3GraphicalUpgrade for details.
