@@ -1,6 +1,11 @@
 #ifndef __COLOR_HLSLI__
 #define __COLOR_HLSLI__
 
+float get_luma(float3 color)
+{
+    return dot(color, float3(0.2126, 0.7152, 0.0722));
+}
+
 #define COLOR_TEMPLATE(T) \
 T reinhard(T x)           \
 {                         \
@@ -31,9 +36,16 @@ COLOR_TEMPLATE(float4)
 
 #undef COLOR_TEMPLATE
 
-float get_luma(float3 color)
+float3 reinhard_luma(float3 color)
 {
-    return dot(color, float3(0.2126, 0.7152, 0.0722));
+    color = max(0.0, color);
+    return color / (1.0 + get_luma(color));
+}
+
+float3 inv_reinhard_luma(float3 color)
+{
+    color = clamp(color, 0.0, asfloat(asuint(1.0) - 1u));
+    return color / (1.0 - get_luma(color));
 }
 
 // m - mid/anchor point, should be in range (0, +inf]
@@ -78,18 +90,35 @@ float3 sample_tetrahedral(Texture2D lut, float3 color, uint lut_size, uint tex_w
     const bool c_zy = !c.y;
     const bool c_xz = !c.z;
 
-    #define order(x, y, z)               \
-    cond = c_ ## x ## y && c_ ## y ## z; \
-    s = cond ? r.x ## y ## z : s;        \
-    vert2.x = cond ? 1u : vert2.x;       \
-    vert3.z = cond ? 0u : vert3.z;       \
+    cond = c_xy && c_yz;
+    s = cond ? r.xyz : s;
+    vert2.x = cond ? 1u : vert2.x;
+    vert3.z = cond ? 0u : vert3.z;
 
-    order(x, y, z)
-    order(x, z, y)
-    order(z, x, y)
-    order(z, y, x)
-    order(y, z, x)
-    order(y, x, z)
+    cond = c_xz && c_zy;
+    s = cond ? r.xzy : s;
+    vert2.x = cond ? 1u : vert2.x;
+    vert3.y = cond ? 0u : vert3.y;
+
+    cond = c_zx && c_xy;
+    s = cond ? r.zxy : s;
+    vert2.z = cond ? 1u : vert2.z;
+    vert3.y = cond ? 0u : vert3.y;
+
+    cond = c_zy && c_yx;
+    s = cond ? r.zyx : s;
+    vert2.z = cond ? 1u : vert2.z;
+    vert3.x = cond ? 0u : vert3.x;
+
+    cond = c_yz && c_zx;
+    s = cond ? r.yzx : s;
+    vert2.y = cond ? 1u : vert2.y;
+    vert3.x = cond ? 0u : vert3.x;
+
+    cond = c_yx && c_xz;
+    s = cond ? r.yxz : s;
+    vert2.y = cond ? 1u : vert2.y;
+    vert3.z = cond ? 0u : vert3.z;
 
     const float4 bary = float4(1.0 - s.x, s.z, s.x - s.y, s.y - s.z);
 
@@ -124,18 +153,35 @@ float3 sample_tetrahedral(Texture3D lut, float3 color, uint lut_size)
     const bool c_zy = !c.y;
     const bool c_xz = !c.z;
 
-    #define order(x, y, z)               \
-    cond = c_ ## x ## y && c_ ## y ## z; \
-    s = cond ? r.x ## y ## z : s;        \
-    vert2.x = cond ? 1 : vert2.x;        \
-    vert3.z = cond ? 0 : vert3.z;        \
+    cond = c_xy && c_yz;
+    s = cond ? r.xyz : s;
+    vert2.x = cond ? 1 : vert2.x;
+    vert3.z = cond ? 0 : vert3.z;
 
-    order(x, y, z)
-    order(x, z, y)
-    order(z, x, y)
-    order(z, y, x)
-    order(y, z, x)
-    order(y, x, z)
+    cond = c_xz && c_zy;
+    s = cond ? r.xzy : s;
+    vert2.x = cond ? 1 : vert2.x;
+    vert3.y = cond ? 0 : vert3.y;
+
+    cond = c_zx && c_xy;
+    s = cond ? r.zxy : s;
+    vert2.z = cond ? 1 : vert2.z;
+    vert3.y = cond ? 0 : vert3.y;
+
+    cond = c_zy && c_yx;
+    s = cond ? r.zyx : s;
+    vert2.z = cond ? 1 : vert2.z;
+    vert3.x = cond ? 0 : vert3.x;
+
+    cond = c_yz && c_zx;
+    s = cond ? r.yzx : s;
+    vert2.y = cond ? 1 : vert2.y;
+    vert3.x = cond ? 0 : vert3.x;
+
+    cond = c_yx && c_xz;
+    s = cond ? r.yxz : s;
+    vert2.y = cond ? 1 : vert2.y;
+    vert3.z = cond ? 0 : vert3.z;
 
     const float4 bary = float4(1.0 - s.x, s.z, s.x - s.y, s.y - s.z);
 

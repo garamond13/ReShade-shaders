@@ -18,7 +18,7 @@
 #endif
 
 GRAPHICAL_UPGRADE_CB_BEGIN
-int noise_index;
+uint noise_index;
 GRAPHICAL_UPGRADE_CB_END
 
 #endif // __GRAPHICAL_UPGRADE_CB_HLSL_H__

@@ -6,7 +6,7 @@
 #include "DLSS/DLSS.h"
 
 extern "C" __declspec(dllexport) const char* NAME = "Dishonored2GraphicalUpgrade";
-extern "C" __declspec(dllexport) const char* DESCRIPTION = "v5.1.0";
+extern "C" __declspec(dllexport) const char* DESCRIPTION = "v6.0.0";
 extern "C" __declspec(dllexport) const char* WEBSITE = "https://github.com/garamond13/ReShade-shaders/tree/main/Addons/Dishonored2GraphicalUpgrade";
 
 struct alignas(16) PerViewCB
@@ -467,12 +467,8 @@ static bool on_draw(reshade::api::command_list* cmd_list, uint32_t vertex_count,
 			ctx->PSSetShaderResources(0, 1, &g_managed_resources.shader_resource_views["ao"_h]);
 		}
 		#endif
-
-		// Backup RTs.
-		Com_ptr<ID3D11RenderTargetView> rtv_original;
-		ctx->OMGetRenderTargets(1, rtv_original.put(), nullptr);
 		
-		// AMD FFX CAS pass
+		// PreUI pass
 		//
 
 		// Create VS.
@@ -481,82 +477,42 @@ static bool on_draw(reshade::api::command_list* cmd_list, uint32_t vertex_count,
 		}
 
 		// Create PS.
-		[[unlikely]] if (!g_managed_resources.pixel_shaders["amd_ffx_cas"_h]) {
+		[[unlikely]] if (!g_managed_resources.pixel_shaders["pre_ui"_h]) {
 			const std::string amd_ffx_cas_sharpness_str = std::to_string(g_amd_ffx_cas_sharpness);
-			const D3D_SHADER_MACRO defines[] = {
-				{ "SHARPNESS", amd_ffx_cas_sharpness_str.c_str() },
-				{ nullptr, nullptr }
-			};
-			create_pixel_shader(g_device, g_managed_resources.pixel_shaders["amd_ffx_cas"_h].put(), L"AMD_FFX_CAS_ps.hlsl", "main", defines);
-		}
-
-		// Create RT and views.
-		[[unlikely]] if (!g_managed_resources.render_target_views["amd_ffx_cas"_h]) {
-			// SRV0 should be the scene.
-			Com_ptr<ID3D11ShaderResourceView> srv;
-			ctx->PSGetShaderResources(0, 1, srv.put());
-			
-			// Get texture description.
-			Com_ptr<ID3D11Resource> resource;
-			srv->GetResource(resource.put());
-			Com_ptr<ID3D11Texture2D> tex;
-			resource->QueryInterface(tex.put());
-			D3D11_TEXTURE2D_DESC tex_desc;
-			tex->GetDesc(&tex_desc);
-
-			tex_desc.Format = DXGI_FORMAT_R16G16B16A16_UNORM;
-			ensure(g_device->CreateTexture2D(&tex_desc, nullptr, tex.put()), >= 0);
-			ensure(g_device->CreateRenderTargetView(tex.get(), nullptr, g_managed_resources.render_target_views["amd_ffx_cas"_h].put()), >= 0);
-			ensure(g_device->CreateShaderResourceView(tex.get(), nullptr, g_managed_resources.shader_resource_views["amd_ffx_cas"_h].put()), >= 0);
-		}
-
-		// Bindings.
-		ctx->OMSetRenderTargets(1, &g_managed_resources.render_target_views["amd_ffx_cas"_h], nullptr);
-		ctx->VSSetShader(g_managed_resources.vertex_shaders["fullscreen_triangle"_h].get(), nullptr, 0);
-		ctx->PSSetShader(g_managed_resources.pixel_shaders["amd_ffx_cas"_h].get(), nullptr, 0);
-
-		ctx->Draw(3, 0);
-
-		//
-
-		// AMD FFX LFGA pass
-		//
-
-		[[unlikely]] if (!g_cb) {
-			create_constant_buffer(g_device, sizeof(g_cb_data), g_cb.put());
-		}
-
-		// Create PS.
-		[[unlikely]] if (!g_managed_resources.pixel_shaders["amd_ffx_lfga"_h]) {
 			const std::string amd_ffx_lfga_amount_str = std::to_string(g_amd_ffx_lfga_amount);
 			const D3D_SHADER_MACRO defines[] = {
+				{ "SHARPNESS", amd_ffx_cas_sharpness_str.c_str() },
 				{ "AMOUNT", amd_ffx_lfga_amount_str.c_str() },
 				{ nullptr, nullptr }
 			};
-			create_pixel_shader(g_device, g_managed_resources.pixel_shaders["amd_ffx_lfga"_h].put(), L"AMD_FFX_LFGA_ps.hlsl", "main", defines);
+			create_pixel_shader(g_device, g_managed_resources.pixel_shaders["pre_ui"_h].put(), L"PreUI_ps.hlsl", "main", defines);
+		}
+
+		// Create CB.
+		[[unlikely]] if (!g_cb) {
+			create_constant_buffer(g_device, sizeof(g_cb_data), g_cb.put());
 		}
 
 		// Update the constant buffer.
 		// We need to limit the temporal grain update rate, otherwise grain will flicker.
 		constexpr double update_rate = 64.0;
-		constexpr int pattern_lenght = 1024;
+		constexpr uint32_t pattern_lenght = 1024u;
 		constexpr auto interval = std::chrono::duration_cast<std::chrono::high_resolution_clock::duration>(std::chrono::duration<double>(1.0 / update_rate));
 		static auto last_update = std::chrono::high_resolution_clock::now();
 		const auto now = std::chrono::high_resolution_clock::now();
 		if (now - last_update >= interval) {
-			g_cb_data.noise_index += 1;
+			++g_cb_data.noise_index;
 			if (g_cb_data.noise_index >= pattern_lenght) {
-				g_cb_data.noise_index = 0;
+				g_cb_data.noise_index = 0u;
 			}
 			update_constant_buffer(ctx, g_cb.get(), &g_cb_data, sizeof(g_cb_data));
 			last_update += interval;
 		}
 
 		// Bindings.
-		ctx->OMSetRenderTargets(1, &rtv_original, nullptr);
-		ctx->PSSetShader(g_managed_resources.pixel_shaders["amd_ffx_lfga"_h].get(), nullptr, 0);
+		ctx->VSSetShader(g_managed_resources.vertex_shaders["fullscreen_triangle"_h].get(), nullptr, 0);
+		ctx->PSSetShader(g_managed_resources.pixel_shaders["pre_ui"_h].get(), nullptr, 0);
 		ctx->PSSetConstantBuffers(GRAPHICAL_UPGRADE_CB_SLOT, 1, &g_cb);
-		ctx->PSSetShaderResources(0, 1, &g_managed_resources.shader_resource_views["amd_ffx_cas"_h]);
 
 		ctx->Draw(3, 0);
 
@@ -1043,13 +999,13 @@ static void draw_settings_overlay(reshade::api::effect_runtime* runtime)
 	ImGui::Spacing();
 
 	if (ImGui::SliderFloat("Sharpness", &g_amd_ffx_cas_sharpness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp)) {
-		g_managed_resources.pixel_shaders["amd_ffx_cas"_h].reset();
+		g_managed_resources.pixel_shaders["pre_ui"_h].reset();
 		reshade::set_config_value(nullptr, NAME, "Sharpness", g_amd_ffx_cas_sharpness);
 	}
 	ImGui::Spacing();
 
 	if (ImGui::SliderFloat("Grain amount", &g_amd_ffx_lfga_amount, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp)) {
-		g_managed_resources.pixel_shaders["amd_ffx_lfga"_h].reset();
+		g_managed_resources.pixel_shaders["pre_ui"_h].reset();
 		reshade::set_config_value(nullptr, NAME, "GrainAmount", g_amd_ffx_lfga_amount);
 	}
 	ImGui::Spacing();

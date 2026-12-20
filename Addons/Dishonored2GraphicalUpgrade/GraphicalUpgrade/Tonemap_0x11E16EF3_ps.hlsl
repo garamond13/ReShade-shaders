@@ -1,4 +1,4 @@
-#include "Include/Common.hlsli"
+#include "Include/Sampling.hlsli"
 
 struct postfx_luminance_autoexposure_t
 {

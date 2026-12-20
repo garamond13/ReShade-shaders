@@ -13,11 +13,12 @@
 - Optionally disable lens dirt.
 - Upgraded render targets.
 - 10bit color output.
+- Output dithering.
 - Greatly reduced input lag.
 
 ## Usage
 
-- Install ReShade 6.7.3 or newer with full add-on support.
+- Install ReShade 6.9.0 or newer with full add-on support.
 - Copy **Dishonored2GraphicalUpgrade.addon64**, **nvngx_dlss.dll** and **GraphicalUpgrade** folder into the game folder where **Dishonored2.exe** is (ReShade should be installed in the same folder).
 
 ## Notes

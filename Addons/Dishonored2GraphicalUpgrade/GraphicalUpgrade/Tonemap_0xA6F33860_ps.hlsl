@@ -1,4 +1,5 @@
-#include "Include/Common.hlsli"
+#include "Include/Sampling.hlsli"
+#include "Include/Color.hlsli"
 
 struct postfx_luminance_autoexposure_t
 {
@@ -225,7 +226,7 @@ void main(
   //r0.xyz = ro_tonemapping_finalcolorcube.SampleLevel(smp_linearclamp_s, r0.xyz, 0).xyz;
 
   // Tetrahedral LUT sampling.
-  r0.xyz = sample_tetrahedral(r2.xyz, ro_tonemapping_finalcolorcube, 32);
+  r0.xyz = sample_tetrahedral(ro_tonemapping_finalcolorcube, r2.xyz, 32);
 
   r0.xyz = saturate(cb_env_tonemapping_gamma_brightness.yyy * r0.xyz); // cb_env_tonemapping_gamma_brightness.y is allways 1?
   r0.xyz = log2(r0.xyz);
