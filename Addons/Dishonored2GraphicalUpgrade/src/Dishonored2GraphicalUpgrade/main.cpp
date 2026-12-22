@@ -6,7 +6,7 @@
 #include "DLSS/DLSS.h"
 
 extern "C" __declspec(dllexport) const char* NAME = "Dishonored2GraphicalUpgrade";
-extern "C" __declspec(dllexport) const char* DESCRIPTION = "v6.0.1";
+extern "C" __declspec(dllexport) const char* DESCRIPTION = "v7.0.0";
 extern "C" __declspec(dllexport) const char* WEBSITE = "https://github.com/garamond13/ReShade-shaders/tree/main/Addons/Dishonored2GraphicalUpgrade";
 
 struct alignas(16) PerViewCB
@@ -62,6 +62,8 @@ constexpr Shader_hash g_ps_motion_blur_and_lens_distortion_mvs_0xC97890C8 = { 0x
 constexpr Shader_hash g_ps_motion_blur_and_lens_distortion_mvs_0xE908E905 = { 0xE908E905, { 0x337d2791, 0xda14, 0x48f1, { 0x85, 0x2d, 0x5b, 0xcc, 0x3, 0x7e, 0xfa, 0x60 }}};
 
 constexpr Shader_hash g_ps_downsample_0x42873B15 = { 0x42873B15, { 0xa40a0d2e, 0x6ab1, 0x4ff1, { 0x9e, 0x51, 0x6f, 0xbd, 0xf5, 0xaa, 0x6f, 0x5a }}};
+constexpr Shader_hash g_ps_loading_screen_0xC3D6FEC0 = { 0xC3D6FEC0, { 0x151a2408, 0x17bd, 0x43b6, { 0x95, 0xa5, 0x5a, 0x94, 0xcc, 0xe, 0x72, 0x74 }}};
+constexpr Shader_hash g_ps_bink_video_0xB2BC447A = { 0xB2BC447A, { 0xf2d4a6ce, 0x85a7, 0x4c2e, { 0x97, 0xd8, 0x3a, 0xa7, 0x4e, 0x26, 0xe6, 0x5a }}};
 
 //
 
@@ -521,6 +523,60 @@ static bool on_draw(reshade::api::command_list* cmd_list, uint32_t vertex_count,
 		return true;
 	}
 
+	size = sizeof(hash);
+	hr = ps->GetPrivateData(g_ps_loading_screen_0xC3D6FEC0.guid, &size, &hash);
+	if (SUCCEEDED(hr) && hash == g_ps_loading_screen_0xC3D6FEC0.hash) {
+		// Create PS.
+		[[unlikely]] if (!g_managed_resources.pixel_shaders["loading_screen_0xC3D6FEC0"_h]) {
+			create_pixel_shader(g_device, g_managed_resources.pixel_shaders["loading_screen_0xC3D6FEC0"_h].put(), L"LodiangScreen_0xC3D6FEC0_ps.hlsl");
+		}
+
+		// Bindings.
+		ctx->PSSetShader(g_managed_resources.pixel_shaders["loading_screen_0xC3D6FEC0"_h].get(), nullptr, 0);
+
+		return false;
+	}
+
+	return false;
+}
+
+static bool on_draw_indexed(reshade::api::command_list* cmd_list, uint32_t index_count, uint32_t instance_count, uint32_t first_index, int32_t vertex_offset, uint32_t first_instance)
+{
+	#if 0
+	return false;
+	#endif
+
+	auto ctx = (ID3D11DeviceContext*)cmd_list->get_native();
+	Com_ptr<ID3D11PixelShader> ps;
+	ctx->PSGetShader(ps.put(), nullptr, nullptr);
+	if (!ps) {
+		return false;
+	}
+
+	#if DEV
+	Com_ptr<ID3D11Device> device;
+	ctx->GetDevice(device.put());
+	assert(device == g_device);
+	#endif
+
+	uint32_t hash;
+	UINT size;
+	HRESULT hr;
+
+	size = sizeof(hash);
+	hr = ps->GetPrivateData(g_ps_bink_video_0xB2BC447A.guid, &size, &hash);
+	if (SUCCEEDED(hr) && hash == g_ps_bink_video_0xB2BC447A.hash) {
+		// Create PS.
+		[[unlikely]] if (!g_managed_resources.pixel_shaders["bink_video_0xB2BC447A"_h]) {
+			create_pixel_shader(g_device, g_managed_resources.pixel_shaders["bink_video_0xB2BC447A"_h].put(), L"BinkVideo_0xB2BC447A_ps.hlsl");
+		}
+
+		// Bindings.
+		ctx->PSSetShader(g_managed_resources.pixel_shaders["bink_video_0xB2BC447A"_h].get(), nullptr, 0);
+
+		return false;
+	}
+
 	return false;
 }
 
@@ -627,6 +683,12 @@ static void on_init_pipeline(reshade::api::device* device, reshade::api::pipelin
 					return;
 				case g_ps_downsample_0x42873B15.hash:
 					ensure(((ID3D11PixelShader*)pipeline.handle)->SetPrivateData(g_ps_downsample_0x42873B15.guid, sizeof(g_ps_downsample_0x42873B15.hash), &g_ps_downsample_0x42873B15.hash), >= 0);
+					return;
+				case g_ps_loading_screen_0xC3D6FEC0.hash:
+					ensure(((ID3D11PixelShader*)pipeline.handle)->SetPrivateData(g_ps_loading_screen_0xC3D6FEC0.guid, sizeof(g_ps_loading_screen_0xC3D6FEC0.hash), &g_ps_loading_screen_0xC3D6FEC0.hash), >= 0);
+					return;
+				case g_ps_bink_video_0xB2BC447A.hash:
+					ensure(((ID3D11PixelShader*)pipeline.handle)->SetPrivateData(g_ps_bink_video_0xB2BC447A.guid, sizeof(g_ps_bink_video_0xB2BC447A.hash), &g_ps_bink_video_0xB2BC447A.hash), >= 0);
 					return;
 			}
 		}
@@ -1042,6 +1104,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 			read_config();
 			reshade::register_event<reshade::addon_event::execute_secondary_command_list>(on_execute_secondary_command_list);
 			reshade::register_event<reshade::addon_event::draw>(on_draw);
+			reshade::register_event<reshade::addon_event::draw_indexed>(on_draw_indexed);
 			reshade::register_event<reshade::addon_event::dispatch>(on_dispatch);
 			reshade::register_event<reshade::addon_event::init_pipeline>(on_init_pipeline);
 			reshade::register_event<reshade::addon_event::map_buffer_region>(on_map_buffer_region);

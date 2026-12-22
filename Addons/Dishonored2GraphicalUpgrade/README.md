@@ -18,7 +18,7 @@
 
 ## Usage
 
-- Install ReShade 6.9.0 or newer with full add-on support.
+- Install ReShade 6.9.1 or newer with full add-on support.
 - Copy **Dishonored2GraphicalUpgrade.addon64**, **nvngx_dlss.dll** and **GraphicalUpgrade** folder into the game folder where **Dishonored2.exe** is (ReShade should be installed in the same folder).
 
 ## Notes
