@@ -6,7 +6,7 @@
 #include "DLSS/DLSS.h"
 
 extern "C" __declspec(dllexport) const char* NAME = "Dishonored2GraphicalUpgrade";
-extern "C" __declspec(dllexport) const char* DESCRIPTION = "v6.0.0";
+extern "C" __declspec(dllexport) const char* DESCRIPTION = "v6.0.1";
 extern "C" __declspec(dllexport) const char* WEBSITE = "https://github.com/garamond13/ReShade-shaders/tree/main/Addons/Dishonored2GraphicalUpgrade";
 
 struct alignas(16) PerViewCB
@@ -791,8 +791,9 @@ static bool on_create_swapchain(reshade::api::device_api api, reshade::api::swap
 	return false;
 	#endif
 
+	desc.back_buffer.texture.format = reshade::api::format::r10g10b10a2_unorm;
+
 	if (g_force_modern_windowed) {
-		desc.back_buffer.texture.format = reshade::api::format::r10g10b10a2_unorm;
 		desc.back_buffer_count = std::max(2u, desc.back_buffer_count);
 		desc.present_mode = DXGI_SWAP_EFFECT_FLIP_DISCARD;
 		desc.fullscreen_state = false;
