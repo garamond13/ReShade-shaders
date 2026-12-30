@@ -16,7 +16,7 @@ Ported from: https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/54f
 
 **AMD FidelityFX Linear Film Grain Aplicator**  
 An acucurate port of AMD FFX LFGA using blue noise as the grain source.  
-Note: The required blue noise texture (LFGANoise.png) is in the Texures folder.  
+Not compatible with DirectX 9, you can use DXVK as a workaround.  
 Ported from: https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/54fbaafdc34716811751bea5032700e78f5a0f33/sdk/include/FidelityFX/gpu/fsr1/ffx_fsr1.h
 
 **Color Management System (CMS)**  

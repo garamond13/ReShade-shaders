@@ -10,8 +10,9 @@
 #define TETRAHEDRAL_INTERPOLATION 0
 #endif
 
+// Disabled by default, cause it won't compile on DirectX 9.
 #ifndef DITHERING
-#define DITHERING 1
+#define DITHERING 0
 #endif
 
 #ifndef CUBE_LUT
@@ -107,18 +108,35 @@ float4 sample_tetrahedral_ps(float4 pos : SV_Position, float2 texcoord : TEXCOOR
     const bool c_zy = !c.y;
     const bool c_xz = !c.z;
 
-    #define order(x,y,z) \
-    cond = c_ ## x ## y && c_ ## y ## z; \
-    s = cond ? r.x ## y ## z : s; \
-    vert2.x = cond ? 1 : vert2.x; \
+    cond = c_xy && c_yz;
+    s = cond ? r.xyz : s;
+    vert2.x = cond ? 1 : vert2.x;
     vert3.z = cond ? 0 : vert3.z;
 
-    order(x, y, z)
-    order(x, z, y)
-    order(z, x, y)
-    order(z, y, x)
-    order(y, z, x)
-    order(y, x, z)
+    cond = c_xz && c_zy;
+    s = cond ? r.xzy : s;
+    vert2.x = cond ? 1 : vert2.x;
+    vert3.y = cond ? 0 : vert3.y;
+
+    cond = c_zx && c_xy;
+    s = cond ? r.zxy : s;
+    vert2.z = cond ? 1 : vert2.z;
+    vert3.y = cond ? 0 : vert3.y;
+
+    cond = c_zy && c_yx;
+    s = cond ? r.zyx : s;
+    vert2.z = cond ? 1 : vert2.z;
+    vert3.x = cond ? 0 : vert3.x;
+
+    cond = c_yz && c_zx;
+    s = cond ? r.yzx : s;
+    vert2.y = cond ? 1 : vert2.y;
+    vert3.x = cond ? 0 : vert3.x;
+
+    cond = c_yx && c_xz;
+    s = cond ? r.yxz : s;
+    vert2.y = cond ? 1 : vert2.y;
+    vert3.z = cond ? 0 : vert3.z;
 
     const float4 bary = float4(1.0 - s.x, s.z, s.x - s.y, s.y - s.z);
 

@@ -3,67 +3,55 @@
 
 #include "ReShade.fxh"
 
-uniform float a <
-	ui_type = "drag";
-	ui_label = "Amount";
-	ui_min = 0.0;
-	ui_max = 1.0;
+uniform float amount <
+    ui_type = "drag";
+    ui_label = "Amount";
+    ui_min = 0.0;
+    ui_max = 1.0;
 > = 1.0;
 
-uniform float size <
-	ui_type = "drag";
-	ui_label = "Size";
-	ui_min = 0.001;
-	ui_max = 3.0;
-> = 1.0;
-
-#ifndef TEMPORAL_RANDOMNESS
-#define TEMPORAL_RANDOMNESS 64
-#endif
-
-#define NOISE_TEX_SIZE 512
-
-uniform int random_value < source = "random"; min = 0; max = TEMPORAL_RANDOMNESS; >;
-
-texture2D noise < source = "LFGANoise.png"; >
-{
-	Width = NOISE_TEX_SIZE;
-	Height = NOISE_TEX_SIZE;
-	Format = R8;
-};
-
-sampler2D samplerNoise
-{
-	Texture = noise;
-	AddressU = WRAP;
-	AddressV = WRAP;
-};
+uniform int framecount < source = "framecount"; >;
 
 sampler2D samplerColor
 {
-	Texture = ReShade::BackBufferTex;
-	SRGBTexture = true;
+    Texture = ReShade::BackBufferTex;
+    SRGBTexture = true;
 };
 
-float3 FsrLfga(float4 pos : SV_Position, float2 texcoord : TEXCOORD0) : SV_Target
+// http://www.jcgt.org/published/0009/03/02/
+uint4 pcg4d(uint4 v)
 {
-	// Sample noise.
-	float2 tiles = float2(BUFFER_WIDTH, BUFFER_HEIGHT) / (float(NOISE_TEX_SIZE) * size);
-	float t = tex2D(samplerNoise, texcoord * tiles + float(random_value) / float(TEMPORAL_RANDOMNESS));
-	
-	// Scale noise in range -0.5 to 0.5.
-	t -= 0.5;
-	
-	float3 c = tex2D(samplerColor, texcoord).rgb;
-	return c + (t * a) * min(1.0 - c, c);
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    v ^= v >> 16u;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    return v;
+}
+
+float4 FsrLfga(float4 pos : SV_Position, float2 texcoord : TEXCOORD0) : SV_Target
+{
+    // Approximated Gaussian noise in range [-0.5, 0.5].
+    const uint4 noise = pcg4d(uint4(pos.xy, framecount & 64, 0u));
+    const uint4 sum1 = (noise & 0xFFFFu) + (noise >> 16u);
+    const float gaus_noise = float(sum1.x + sum1.y + sum1.z + sum1.w) * (0.125 / 65535.0) - 0.5;
+    
+    float4 color = tex2D(samplerColor, texcoord);
+    color.rgb = color.rgb + gaus_noise * amount * min(1.0 - color.rgb, color.rgb);
+    return color;
 }
 
 technique LFGA < ui_label = "AMD FidelityFX Linear Film Grain Aplicator"; >
 {
-	pass
-	{
-		VertexShader = PostProcessVS;
-		PixelShader = FsrLfga;
-		SRGBWriteEnable = true;
-	}
+    pass
+    {
+        VertexShader = PostProcessVS;
+        PixelShader = FsrLfga;
+        SRGBWriteEnable = true;
+    }
 }
