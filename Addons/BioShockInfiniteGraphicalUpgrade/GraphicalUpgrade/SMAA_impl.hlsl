@@ -19,29 +19,41 @@ SamplerState PointSampler : register(s0);
 #define SMAATexture2DMS2(tex) Texture2DMS<float4, 2> tex
 #define SMAALoad(tex, pos, sample) tex.Load(pos, sample)
 #define SMAAGather(tex, coord) tex.Gather(LinearSampler, coord, 0)
-#include "SMAA.hlsli"
+#include "Include/SMAA.hlsli"
 
-#include "FullscreenTriangle.hlsli"
-#include "Color.hlsli"
+#include "Include/FullscreenTriangle.hlsli"
+#include "Include/Color.hlsli"
 
-Texture2D tex0 : register(t0);
-Texture2D tex1 : register(t1);
-Texture2D tex2 : register(t2);
+Texture2D t0 : register(t0);
+Texture2D t1 : register(t1);
+Texture2D t2 : register(t2);
+
+// SMAAPrePass
+//
+
+float4 smaa_pre_pass_ps(float4 position : SV_Position) : SV_Target
+{
+    float4 color = t0.Load(int3(position.xy, 0));
+    color.rgb = srgb(color.rgb);
+    return color;
+}
+
+//
 
 // SMAAEdgeDetection
 //
 
 void smaa_edge_detection_vs(uint id : SV_VertexID, out float4 position : SV_Position, out float2 texcoord : TEXCOORD0, out float4 offset[3] : TEXCOORD1)
 {
-	fullscreen_triangle(id, position, texcoord);
-	SMAAEdgeDetectionVS(texcoord, offset);
+    fullscreen_triangle(id, position, texcoord);
+    SMAAEdgeDetectionVS(texcoord, offset);
 }
 
 float2 smaa_edge_detection_ps(float4 position : SV_Position, float2 texcoord : TEXCOORD0, float4 offset[3] : TEXCOORD1) : SV_Target
 {
-	// tex0 = colorTexGamma
-	// tex1 = predicationTex
-	return SMAAColorEdgeDetectionPS(texcoord, offset, tex0, tex1);
+    // t0 = colorTexGamma
+    // t1 = predicationTex
+    return SMAALumaEdgeDetectionPS(texcoord, offset, t0, t1);
 }
 
 //
@@ -51,16 +63,16 @@ float2 smaa_edge_detection_ps(float4 position : SV_Position, float2 texcoord : T
 
 void smaa_blending_weight_calculation_vs(uint id : SV_VertexID, out float4 position : SV_Position, out float2 texcoord : TEXCOORD0, out float2 pixcoord : TEXCOORD1, out float4 offset[3] : TEXCOORD2)
 {
-	fullscreen_triangle(id, position, texcoord);
-	SMAABlendingWeightCalculationVS(texcoord, pixcoord, offset);
+    fullscreen_triangle(id, position, texcoord);
+    SMAABlendingWeightCalculationVS(texcoord, pixcoord, offset);
 }
 
 float4 smaa_blending_weight_calculation_ps(float4 position : SV_Position, float2 texcoord : TEXCOORD0, float2 pixcoord : TEXCOORD1, float4 offset[3] : TEXCOORD2) : SV_Target
 {
-	// tex0 = edgesTex
-	// tex1 = areaTex
-	// tex2 = searchTex
-	return SMAABlendingWeightCalculationPS(texcoord, pixcoord, offset, tex0, tex1, tex2, 0);
+    // t0 = edgesTex
+    // t1 = areaTex
+    // t2 = searchTex
+    return SMAABlendingWeightCalculationPS(texcoord, pixcoord, offset, t0, t1, t2, 0);
 }
 
 //
@@ -70,15 +82,15 @@ float4 smaa_blending_weight_calculation_ps(float4 position : SV_Position, float2
 
 void smaa_neighborhood_blending_vs(uint id : SV_VertexID, out float4 position : SV_Position, out float2 texcoord : TEXCOORD0, out float4 offset : TEXCOORD1)
 {
-	fullscreen_triangle(id, position, texcoord);
-	SMAANeighborhoodBlendingVS(texcoord, offset);
+    fullscreen_triangle(id, position, texcoord);
+    SMAANeighborhoodBlendingVS(texcoord, offset);
 }
 
 float4 smaa_neighborhood_blending_ps(float4 position : SV_Position, float2 texcoord : TEXCOORD0, float4 offset : TEXCOORD1) : SV_Target
 {
-	// tex0 = colorTex
-	// tex1 = blendTex
-	return SMAANeighborhoodBlendingPS(texcoord, offset, tex0, tex1);
+    // t0 = colorTex
+    // t1 = blendTex
+    return SMAANeighborhoodBlendingPS(texcoord, offset, t0, t1);
 }
 
 //

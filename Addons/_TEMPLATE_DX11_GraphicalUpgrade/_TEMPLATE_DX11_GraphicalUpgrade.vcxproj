@@ -21,7 +21,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
-    <ProjectGuid>{A6F5826B-202F-4834-AAB4-2B92C4EC980E}</ProjectGuid>
+    <ProjectGuid>{029FE210-7ECF-4EC7-85E1-3D258F2B6DC2}</ProjectGuid>
     <RootNamespace>UpgradeSwapEffect</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>

@@ -11,7 +11,7 @@ extern "C" __declspec(dllexport) const char* WEBSITE = "";
 // Shader hooks.
 //
 
-constexpr Shader_hash g_xx_template_0x14345D29 = { 0x14345D29, { 0x116435be, 0xd2f1, 0x4c0d, { 0xa1, 0x3, 0x13, 0xf9, 0x0, 0x44, 0xfa, 0xf3 }}};
+constexpr Shader_hash g_xx_template_0x14345D29 = 0x14345D29;
 
 //
 
@@ -54,7 +54,7 @@ static std::chrono::duration<double> g_accounted_error; // in seconds
 
 //
 
-static void on_present(reshade::api::command_queue* queue, reshade::api::swapchain* swapchain, const reshade::api::rect* source_rect, const reshade::api::rect* dest_rect, uint32_t dirty_rect_count, const reshade::api::rect* dirty_rects)
+static void on_finish_present(reshade::api::command_queue* queue, reshade::api::swapchain* swapchain)
 {
 	static std::chrono::high_resolution_clock::time_point start;
 
@@ -95,8 +95,8 @@ static bool on_draw(reshade::api::command_list* cmd_list, uint32_t vertex_count,
 	HRESULT hr;
 
 	size = sizeof(hash);
-	hr = ps->GetPrivateData(g_xx_template_0x14345D29.guid, &size, &hash);
-	if (SUCCEEDED(hr) && hash == g_xx_template_0x14345D29.hash) {
+	hr = ps->GetPrivateData(g_xx_template_0x14345D29.get_guid(), &size, &hash);
+	if (SUCCEEDED(hr) && hash == g_xx_template_0x14345D29.get_hash()) {
 		return false;
 	}
 
@@ -127,8 +127,8 @@ static bool on_draw_indexed(reshade::api::command_list* cmd_list, uint32_t index
 	HRESULT hr;
 
 	size = sizeof(hash);
-	hr = ps->GetPrivateData(g_xx_template_0x14345D29.guid, &size, &hash);
-	if (SUCCEEDED(hr) && hash == g_xx_template_0x14345D29.hash) {
+	hr = ps->GetPrivateData(g_xx_template_0x14345D29.get_guid(), &size, &hash);
+	if (SUCCEEDED(hr) && hash == g_xx_template_0x14345D29.get_hash()) {
 		return false;
 	}
 
@@ -156,8 +156,8 @@ static bool on_dispatch(reshade::api::command_list* cmd_list, uint32_t group_cou
 	HRESULT hr;
 
 	size = sizeof(hash);
-	hr = cs->GetPrivateData(g_xx_template_0x14345D29.guid, &size, &hash);
-	if (SUCCEEDED(hr) && hash == g_xx_template_0x14345D29.hash) {
+	hr = cs->GetPrivateData(g_xx_template_0x14345D29.get_guid(), &size, &hash);
+	if (SUCCEEDED(hr) && hash == g_xx_template_0x14345D29.get_hash()) {
 		return false;
 	}
 
@@ -171,8 +171,8 @@ static void on_init_pipeline(reshade::api::device* device, reshade::api::pipelin
 			auto desc = (reshade::api::shader_desc*)subobjects[i].data;
 			const auto hash = compute_crc32((const uint8_t*)desc->code, desc->code_size);
 			switch (hash) {
-				case g_xx_template_0x14345D29.hash:
-					ensure(((ID3D11PixelShader*)pipeline.handle)->SetPrivateData(g_xx_template_0x14345D29.guid, sizeof(g_xx_template_0x14345D29.hash), &g_xx_template_0x14345D29.hash), >= 0);
+				case g_xx_template_0x14345D29.get_hash():
+					ensure(((ID3D11PixelShader*)pipeline.handle)->SetPrivateData(g_xx_template_0x14345D29.get_guid(), sizeof(g_xx_template_0x14345D29.get_hash()), &g_xx_template_0x14345D29.get_hash()), >= 0);
 					return;
 			}
 		}
@@ -180,8 +180,8 @@ static void on_init_pipeline(reshade::api::device* device, reshade::api::pipelin
 			auto desc = (reshade::api::shader_desc*)subobjects[i].data;
 			const auto hash = compute_crc32((const uint8_t*)desc->code, desc->code_size);
 			switch (hash) {
-				case g_xx_template_0x14345D29.hash:
-					ensure(((ID3D11ComputeShader*)pipeline.handle)->SetPrivateData(g_xx_template_0x14345D29.guid, sizeof(g_xx_template_0x14345D29.hash), &g_xx_template_0x14345D29.hash), >= 0);
+				case g_xx_template_0x14345D29.get_hash():
+					ensure(((ID3D11ComputeShader*)pipeline.handle)->SetPrivateData(g_xx_template_0x14345D29.get_guid(), sizeof(g_xx_template_0x14345D29.get_hash()), &g_xx_template_0x14345D29.get_hash()), >= 0);
 					return;
 			}
 		}
@@ -480,7 +480,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD fdwReason, LPVOID)
 
 			init_graphical_upgrade_path();
 			read_config();
-			reshade::register_event<reshade::addon_event::present>(on_present);
+			reshade::register_event<reshade::addon_event::finish_present>(on_finish_present);
 			reshade::register_event<reshade::addon_event::draw>(on_draw);
 			reshade::register_event<reshade::addon_event::draw_indexed>(on_draw_indexed);
 			reshade::register_event<reshade::addon_event::dispatch>(on_dispatch);

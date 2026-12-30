@@ -5,19 +5,21 @@
 - Replaced FXAA anti aliasing with SMAA.
 - Replaced bloom.
 - Sharpening filter (Modified AMD FFX CAS).
-- Temporal blue noise film grain (AMD FFX LFGA).
-- Adjustable Tone Responce Curve (TRC) (sRGB, gamma).
+- Temporal film grain.
 - Optionally disable lens flare.
 - Optionally disable lens dirt.
+- Optionally disable fake bloom.
 - Accurate FPS limiter.
 - Improved tonemapping.
-- Upgraded render targets (greatly reduces color banding).
+- Upgraded render targets (reduces color banding).
+- Output dithering (reduces color banding).
+- sRGB output.
 - 10bit color output.
-- Greatly reduced input lag.
+- Reduced input lag.
 
 ## Usage
 
-- Install ReShade 6.7.1 or newer with full add-on support.
+- Install ReShade 6.9.1 or newer with full add-on support.
 - Copy **BioShockInfiniteGraphicalUpgrade.addon32** and **GraphicalUpgrade** folder in the game folder where **BioShockInfinite.exe** is (ReShade should be installed in the same folder).
 
 ## Compilation

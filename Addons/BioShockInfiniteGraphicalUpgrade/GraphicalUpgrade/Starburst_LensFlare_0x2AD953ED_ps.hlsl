@@ -52,6 +52,10 @@ Texture2D<float4> Texture2D_3 : register(t3); // Lens dirt.
 #define DISABLE_LENS_DIRT 0
 #endif
 
+#ifndef DISABLE_STARBURST
+#define DISABLE_STARBURST 0
+#endif
+
 // 3Dmigoto declarations
 #define cmp -
 
@@ -123,7 +127,13 @@ void main(
 
   r0.x = r1.x * r0.z + r0.x;
   r0.x = r0.x * UniformPixelScalars_2.x + r0.y;
+
+  #if DISABLE_STARBURST
+  r0.yzw = 0.0;
+  #else
   r0.yzw = Texture2D_0.Sample(Texture2D_0_s, v0.xy).xyz;
+  #endif
+
   r0.yzw = v1.xyz * r0.yzw;
   r0.yzw = OcclusionPercentage * r0.yzw;
   r0.yzw = UniformPixelScalars_0.xxx * r0.yzw;
