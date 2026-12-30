@@ -37,7 +37,7 @@ uint4 pcg4d(uint4 v)
 float4 FsrLfga(float4 pos : SV_Position, float2 texcoord : TEXCOORD0) : SV_Target
 {
     // Approximated Gaussian noise in range [-0.5, 0.5].
-    const uint4 noise = pcg4d(uint4(pos.xy, framecount & 64, 0u));
+    const uint4 noise = pcg4d(uint4(pos.xy, framecount & 63, 0u));
     const uint4 sum1 = (noise & 0xFFFFu) + (noise >> 16u);
     const float gaus_noise = float(sum1.x + sum1.y + sum1.z + sum1.w) * (0.125 / 65535.0) - 0.5;
     
