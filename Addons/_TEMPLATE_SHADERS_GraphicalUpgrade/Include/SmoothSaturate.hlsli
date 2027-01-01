@@ -61,7 +61,7 @@ SMOOTH_SATURATE_TEMPLATE(float4)
 // x - input
 // k - peak, should be in range (0, +inf)
 // t - toe end, should be in range (0, s]
-// r - toe power, should be in range (0, +inf)
+// r - toe power, should be in range [0, +inf)
 // q - toe sharpness, should be in range (2, +inf)
 // c - toe strength, should be in range [0, +inf)
 // s - shoulder start, should be in range [t, k)
@@ -77,7 +77,7 @@ T smooth_saturate(T x, float k, float t, float r, float q, float c, float s, flo
 {                                                                                                        \
     x = max(0.0, x);                                                                                     \
     const T x_over_t = x / t;                                                                            \
-    const T x_over_t_to_r = pow(x_over_t, r);                                                            \
+    const T x_over_t_to_r = r == 0.0 ? 1.0 : pow(x_over_t, r);                                           \
     const T toe = x_over_t_to_r * x / (x_over_t_to_r + c * pow(1.0 - x_over_t, q));                      \
     const T x_minus_s = x - s;                                                                           \
     const float k_minus_s = k - s;                                                                       \
@@ -97,7 +97,7 @@ SMOOTH_SATURATE_TEMPLATE(float4)
 // k - peak, should be in range (0, +inf)
 // w - white/clip point, should be in range [k, +inf)
 // t - toe end, should be in range (0, s]
-// r - toe power, should be in range (0, +inf)
+// r - toe power, should be in range [0, +inf)
 // q - toe sharpness, should be in range (2, +inf)
 // c - toe strength, should be in range [0, +inf)
 // s - shoulder start, should be in range [t, k)
@@ -114,7 +114,7 @@ T smooth_saturate(T x, float k, float w, float t, float r, float q, float c, flo
 {                                                                                                                                                                              \
     x = max(0.0, x);                                                                                                                                                           \
     const T x_over_t = x / t;                                                                                                                                                  \
-    const T x_over_t_to_r = pow(x_over_t, r);                                                                                                                                  \
+    const T x_over_t_to_r = r == 0.0 ? 1.0 : pow(x_over_t, r);                                                                                                                 \
     const T toe = x_over_t_to_r * x / (x_over_t_to_r + c * pow(1.0 - x_over_t, q));                                                                                            \
     const T x_minus_s = x - s;                                                                                                                                                 \
     const float k_minus_s = k - s;                                                                                                                                             \
